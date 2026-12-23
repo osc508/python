@@ -399,3 +399,27 @@ def test_forgets_the_ids_of_elements_that_are_gone() -> None:
     assert list(last.nodes)[:2] == list(first.nodes)[:2]
     # Its old id was forgotten along the way.
     assert list(last.nodes)[2] > 6000
+
+
+def test_clears_the_tree_until_the_next_one() -> None:
+    fake = Fake()
+    cleared = "\x1b]508;t=clear\x1b\\"
+    fake.client.feed(DEMAND)
+    fake.client.clear()  # there's no tree yet
+    assert cleared not in fake.written
+    fake.client.publish(files("a", "x", "y"))
+    fake.client.publish(files("b", "x", "y"))
+    fake.client.feed(DEMAND)  # the terminal still has the old one
+    fake.client.clear()
+    fake.client.clear()
+    assert fake.written.count(cleared) == 1
+    assert fake.client.wanted
+    fake.client.publish(files("b", "x", "y"))
+    assert ["full" in update for update in fake.updates] == [True, False, True]
+    fake.client.feed("\x1b[?508;3y")
+    fake.client.clear()  # no one wants trees
+    fake.client.suspend(timeout=0)
+    fake.client.resume()
+    fake.client.feed(DEMAND)
+    fake.client.clear()  # a new session has none
+    assert fake.written.count(cleared) == 1

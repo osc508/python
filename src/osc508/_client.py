@@ -14,6 +14,7 @@ from ._node import (
     typed,
 )
 from ._wire import (
+    CLEAR,
     DISABLE,
     FENCE,
     QUERY,
@@ -87,6 +88,8 @@ class Client:
         self._wanted = False
         self._sent: Compiled | None = None
         """The tree the terminal has, or None if it needs a full one."""
+        self._shown = False
+        """The terminal may have a tree, even if it needs a full one."""
         self._since_full = 0
         """Incremental updates since the last full one."""
         self._resyncs = 0
@@ -220,7 +223,20 @@ class Client:
         self._send("t=update:f=1" if full else "t=update", update)
         self._seq += 1
         self._sent = after
+        self._shown = True
         self._since_full = 0 if full else self._since_full + 1
+
+    def clear(self) -> None:
+        """Says that there's no tree right now, such as on a screen the program can't describe yet
+        (§4). Consumers go back to the terminal's text, and the session goes on, so publish a tree
+        again when there is one. It does nothing if the terminal has no tree, or if no one wants
+        trees."""
+        with self._changed:
+            if self._wanted and self._shown:
+                self._write(CLEAR)
+                self._sent = None
+                self._shown = False
+                self._since_full = 0
 
     def announce(self, text: str, priority: Priority = "polite") -> None:
         """Asks for something to be said that isn't on screen as an element, such as "Copied to

@@ -17,6 +17,9 @@ FENCE = "\x1b[c"
 """A question every terminal answers, so that no answer to the one before it means no (§6.1), and its
 answer to this one comes last (§6.6)."""
 
+CLEAR = "\x1b]508;t=clear\x1b\\"
+"""Says that there's no tree right now (§4)."""
+
 DISABLE = "\x1b[?2508l"
 
 NUMERIC_ACTIONS: tuple[ActionName, ...] = (
