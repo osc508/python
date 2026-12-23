@@ -20,8 +20,8 @@ MAX_CELLS = 65535
 Reason = Literal["too-deep", "too-many-children", "too-many-nodes", "too-large"]
 
 _reasons: dict[Reason, str] = {
-    "too-deep": "the tree is nested too deeply",
-    "too-many-children": "an element has too many children",
+    "too-deep": "the tree is more than 64 levels deep",
+    "too-many-children": "an element has more than 2000 children",
     "too-many-nodes": "the tree has more nodes than the terminal takes",
     "too-large": "the update is larger than the terminal takes",
 }
@@ -110,16 +110,11 @@ class Compiler:
             return [used[key] for key in keys if key in used]
 
         for element, id, key, children in elements:
-            custom = [
-                {"id": action.id, "label": clean(action.label, MAX_TEXT)}
-                for action in element.custom_actions
-                if 1 <= action.id <= 65535
-            ][:MAX_CUSTOM_ACTIONS]
+            wired = wire(element)
             node = {
                 "id": id,
-                **_wire(element),
+                **wired,
                 "children": children or None,
-                "custom_actions": custom or None,
                 "labelled_by": related(element.labelled_by) or None,
                 "described_by": related(element.described_by) or None,
                 "controls": related(element.controls) or None,
@@ -128,8 +123,8 @@ class Compiler:
             out.nodes[id] = _json({name: value for name, value in node.items() if value is not None})
             out.placed[id] = Placed(
                 key,
-                frozenset(element.actions),
-                frozenset(action["id"] for action in custom if isinstance(action["id"], int)),
+                frozenset(wired["actions"] or ()),
+                frozenset(action["id"] for action in wired["custom_actions"] or ()),
                 _has_lines(element),
             )
         # Drops ids that have been gone a while, so scrolling through a long history doesn't keep
@@ -148,7 +143,7 @@ def _has_lines(element: Element) -> bool:
     return element.multiline or element.role in ("document", "code", "log")
 
 
-def _wire(element: Element) -> dict[str, Any]:
+def wire(element: Element) -> dict[str, Any]:
     """Copies an element, making it fit the limits (§13) and the rules on text (§12.1). Text that's too
     long is cut."""
 
@@ -163,6 +158,13 @@ def _wire(element: Element) -> dict[str, Any]:
     if element.selection and not element.protected:
         anchor, focus = (max(0, min(end, len(value or ""))) for end in element.selection)
         selection = {"anchor": anchor, "focus": focus}
+    # The custom ones are listed by their labels instead (§9.1).
+    actions = [action for action in element.actions if action != "custom"]
+    custom = [
+        {"id": action.id, "label": clean(action.label, MAX_TEXT)}
+        for action in element.custom_actions
+        if 1 <= action.id <= 65535
+    ]
     return {
         "role": element.role,
         "label": text(element.label),
@@ -170,7 +172,8 @@ def _wire(element: Element) -> dict[str, Any]:
         "description": text(element.description),
         "placeholder": text(element.placeholder),
         "lang": text(element.lang),
-        "actions": list(element.actions) or None,
+        "actions": actions or None,
+        "custom_actions": custom[:MAX_CUSTOM_ACTIONS] or None,
         "selected": element.selected,
         "checked": element.checked,
         "expanded": element.expanded,
@@ -249,7 +252,6 @@ def clean(text: str, limit: int, lines: bool = False) -> str:
 def typed(text: str, lines: bool) -> str:
     """Text for the program to put in an element, without control characters that nobody could have
     typed into it."""
-    text = _surrogates.sub("\ufffd", text)
     return (_controls_in_lines if lines else _controls).sub("", text)
 
 
@@ -267,19 +269,17 @@ def full_update(tree: Compiled, name: str, seq: int) -> str:
     return _encode(head, tree.nodes.values())
 
 
-def changes(before: Compiled, after: Compiled, seq: int) -> str | None:
-    """What changed between two trees, or None if nothing did. An update with as many nodes as the
-    tree is no better than a full one. Nodes that have gone are left for the terminal to notice (§8.3)."""
+def changes(before: Compiled, after: Compiled, seq: int) -> tuple[str, bool] | None:
+    """What changed between two trees, and whether it has every node, which makes it no better than a
+    full update. None if nothing did. Nodes that have gone are left for the terminal to notice (§8.3)."""
     head: dict[str, Any] = {"seq": seq}
     for name in ("root", "focus", "presentation", "region"):
         if getattr(before, name) != getattr(after, name):
             head[name] = getattr(after, name)
-    nodes = changed_nodes(before, after)
-    return _encode(head, nodes) if nodes or len(head) > 1 else None
-
-
-def changed_nodes(before: Compiled, after: Compiled) -> list[str]:
-    return [node for id, node in after.nodes.items() if before.nodes.get(id) != node]
+    nodes = [node for id, node in after.nodes.items() if before.nodes.get(id) != node]
+    if not nodes and len(head) == 1:
+        return None
+    return _encode(head, nodes), len(nodes) == len(after.nodes)
 
 
 def _encode(head: dict[str, Any], nodes: Iterable[str]) -> str:

@@ -20,6 +20,7 @@ from osc508 import (
     TreeError,
     format,
 )
+from osc508._node import Compiler
 
 DEMAND = "\x1b[?508;2y"
 RESYNC = "\x1b[?508;2;1y"
@@ -375,3 +376,26 @@ def test_format() -> None:
     assert format(files("a", "b")) == (
         'listbox "Files"\n  option "a" [click] *\n  option "b" [click]'
     )
+
+
+def test_counts_a_repeated_demand_for_one_update_once() -> None:
+    fake = Fake()
+    fake.client.feed(DEMAND)
+    fake.client.publish(files("a", "x", "y"))
+    fake.client.publish(files("b", "x", "y"))
+    for _ in range(4):
+        fake.client.feed(RESYNC)
+    fake.client.publish(files("a", "x", "y"))
+    fake.client.publish(files("b", "x", "y"))
+    assert ["full" in update for update in fake.updates] == [True, False, True, False]
+
+
+def test_forgets_the_ids_of_elements_that_are_gone() -> None:
+    compiler = Compiler()
+    first = compiler.compile(files("kept", "0"), 2000)
+    for label in range(1, 6000):
+        compiler.compile(files("kept", str(label)), 2000)
+    last = compiler.compile(files("kept", "0"), 2000)
+    assert list(last.nodes)[:2] == list(first.nodes)[:2]
+    # Its old id was forgotten along the way.
+    assert list(last.nodes)[2] > 6000

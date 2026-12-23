@@ -1,6 +1,6 @@
-"""The spec's shared examples of what a terminal sends.
+"""The spec's shared examples: what a terminal sends, and what a program sends for a tree.
 
-replies.json is a copy of https://github.com/osc508/spec/blob/main/tests/replies.json.
+replies.json and trees.json are copies of the ones in https://github.com/osc508/spec/tree/main/tests.
 """
 
 from __future__ import annotations
@@ -11,10 +11,12 @@ from typing import Any
 
 import pytest
 
-from osc508._node import typed
+from osc508 import CustomAction, Element, Region, Selection, Tree, format
+from osc508._node import Compiler, changes, full_update, typed
 from osc508._wire import Capabilities, Demand, Event, Idle, Scanner, from_sequence
 
 EXAMPLES = json.loads(Path(__file__).with_name("replies.json").read_text("utf-8"))
+TREES = json.loads(Path(__file__).with_name("trees.json").read_text("utf-8"))
 
 
 def describe(event: Event, lines: bool) -> dict[str, Any]:
@@ -41,3 +43,35 @@ def test_reply(example: dict[str, Any]) -> None:
     ]
     lines = example.get("node", {}).get("multiline") is True
     assert [describe(event, lines) for event in events if event] == example["expect"]
+
+
+def element(json: dict[str, Any]) -> Element:
+    """An element as the examples write it. It fails on a field that `Element` doesn't have."""
+    fields = dict(json)
+    fields["children"] = [element(child) for child in json.get("children", [])]
+    if "custom_actions" in fields:
+        fields["custom_actions"] = [CustomAction(**action) for action in fields["custom_actions"]]
+    if "sel" in fields:
+        fields["selection"] = Selection(**fields.pop("sel"))
+    if "active" in fields:
+        fields["active_descendant"] = fields.pop("active")
+    return Element(**fields)
+
+
+def shared_tree(json: dict[str, Any]) -> Tree:
+    fields = {**json, "root": element(json["root"])}
+    if "region" in fields:
+        fields["region"] = Region(**fields["region"])
+    return Tree(**fields)
+
+
+@pytest.mark.parametrize("example", TREES, ids=lambda example: str(example["name"]))
+def test_tree(example: dict[str, Any]) -> None:
+    compiler = Compiler()
+    tree = shared_tree(example["tree"])
+    assert format(tree) == example["format"]
+    first = compiler.compile(tree, 2000)
+    assert json.loads(full_update(first, "t", 1)) == example["update"]
+    if "then" in example:
+        change = changes(first, compiler.compile(shared_tree(example["then"]), 2000), 2)
+        assert (json.loads(change[0]) if change else None) == example["change"]

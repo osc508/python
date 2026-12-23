@@ -8,7 +8,6 @@ from ._node import (
     Compiled,
     Compiler,
     TreeError,
-    changed_nodes,
     changes,
     encode_announcement,
     full_update,
@@ -159,6 +158,8 @@ class Client:
             # attaching (§8.4).
             if event.resync and self._wanted and self._since_full:
                 self._resyncs += 1
+            # The terminal can ask again about the same one, which counts once.
+            self._since_full = 0
             self._sent = None
             self._wanted = True
             return self._on_demand
@@ -206,19 +207,14 @@ class Client:
     def _publish(self, tree: Tree) -> None:
         after = self._compiler.compile(tree, self._limits.nodes)
         before = self._sent
-        update = None
+        update, full = "", True
         if before:
-            update = changes(before, after, self._seq + 1)
-            if update is None:
+            changed = changes(before, after, self._seq + 1)
+            if changed is None:
                 return
-            if (
-                self._resyncs >= RESYNCS_BEFORE_FULL
-                or len(changed_nodes(before, after)) == len(after.nodes)
-            ):
-                update = None
-        full = update is None
-        if update is None:
-            update = full_update(after, self._name, self._seq + 1)
+            update, full = changed
+        if full or self._resyncs >= RESYNCS_BEFORE_FULL:
+            update, full = full_update(after, self._name, self._seq + 1), True
         if len(update.encode()) > self._limits.message:
             raise TreeError("too-large")
         self._send("t=update:f=1" if full else "t=update", update)

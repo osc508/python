@@ -93,6 +93,7 @@ def to_sequences(params: str, payload: str, group: int, chunk: int) -> list[str]
     ]
 
 
+_surrogate = re.compile("[\ud800-\udfff]")
 _mode_report = re.compile(r"\x1b\[\?2508;([0-9]{1,9})\$y")
 _device_attributes = re.compile(r"\x1b\[\?[0-9;]*c")
 _own = re.compile(r"\x1b(?:\[\?508;[0-9;]*y\Z|\]508;)")
@@ -148,6 +149,7 @@ def from_sequence(sequence: str) -> Event | None:
 
 
 def _text_action(sequence: str) -> NodeAction | None:
+    """Reads a text action. It has to come in one piece, as every known terminal sends it."""
     body = re.sub(r"(?:\x07|\x1b\\)\Z", "", sequence[len("\x1b]508;") :])
     params, _, payload = body.partition(";")
     pairs = dict(pair.split("=", 1) for pair in params.split(":") if "=" in pair)
@@ -156,9 +158,13 @@ def _text_action(sequence: str) -> NodeAction | None:
         return None
     if not 1 <= int(node) <= 0xFFFFFFFF:
         return None
+    # Only the first chunk and the last at once is all of them (§3.3).
+    if pairs.get("n", "0") != "0" or pairs.get("m") == "1":
+        return None
     try:
         padding = "=" * (-len(payload.rstrip("=")) % 4)
-        data = json.loads(base64.b64decode(payload.rstrip("=") + padding, validate=True))
+        text = base64.b64decode(payload.rstrip("=") + padding, validate=True).decode()
+        data = json.loads(text)
     except (binascii.Error, ValueError, RecursionError):
         return None
     if not isinstance(data, dict):
@@ -166,13 +172,16 @@ def _text_action(sequence: str) -> NodeAction | None:
     if pairs.get("do") == "set_value":
         value, num = data.get("value"), _number(data.get("num"))
         if isinstance(value, str):
+            # Half a surrogate pair isn't text.
+            if _surrogate.search(value):
+                return None
             return NodeAction(int(node), "set_value", {"value": value})
         if num is not None:
             return NodeAction(int(node), "set_value", {"num": num})
     if pairs.get("do") == "set_selection":
-        anchor, focus = _number(data.get("anchor")), _number(data.get("focus"))
-        if anchor is not None and focus is not None and anchor % 1 == focus % 1 == 0:
-            selection = Selection(int(anchor), int(focus))
+        anchor, focus = _offset(data.get("anchor")), _offset(data.get("focus"))
+        if anchor is not None and focus is not None:
+            selection = Selection(anchor, focus)
             return NodeAction(int(node), "set_selection", {"selection": selection})
     return None
 
@@ -185,6 +194,12 @@ def _number(value: object) -> float | None:
         return value if math.isfinite(value) else None
     except OverflowError:
         return None
+
+
+def _offset(value: object) -> int | None:
+    """A whole number from 0, however it's written: 2.0 is one, and 1.5 isn't (§8.6)."""
+    number = _number(value)
+    return int(number) if number is not None and number >= 0 and number % 1 == 0 else None
 
 
 _start = re.compile(r"\x1b[\[\]]|\x1b\Z")

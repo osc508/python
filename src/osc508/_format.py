@@ -4,12 +4,14 @@ import json
 from typing import Iterator
 
 from ._element import Element, Tree
+from ._node import wire
 
 _STATES = ("busy", "disabled", "required", "invalid", "protected", "multiselectable", "readonly")
 
 
 def format(tree: Tree) -> str:
-    """Writes a tree out for a test to compare, one element to a line, without a terminal (§11.5):
+    """Writes a tree out as it would be sent, for a test to compare, one element to a line, without a
+    terminal (§11.5):
 
         group "Files"
           option "main.go" selected 1/2 [click] *
@@ -25,31 +27,36 @@ def _quoted(text: str) -> str:
 
 
 def _lines(element: Element, indent: str, focus: str | None) -> Iterator[str]:
-    parts: list[str] = [element.role]
-    if element.label:
-        parts.append(_quoted(element.label))
-    if element.value is not None:
-        parts.append(f"value={_quoted('' if element.protected else element.value)}")
-    if element.placeholder:
-        parts.append(f"placeholder={_quoted(element.placeholder)}")
-    if element.description:
-        parts.append(f"({element.description})")
-    if element.selected:
+    node = wire(element)
+    parts: list[str] = [node["role"]]
+    if node["label"]:
+        parts.append(_quoted(node["label"]))
+    value = "" if element.protected and element.value is not None else node["value"]
+    if value is not None:
+        parts.append(f"value={_quoted(value)}")
+    if node["placeholder"]:
+        parts.append(f"placeholder={_quoted(node['placeholder'])}")
+    if node["description"]:
+        parts.append(f"({node['description']})")
+    if node["selected"]:
         parts.append("selected")
-    if element.checked is not None:
-        parts.append(f"checked={str(element.checked).lower()}")
-    if element.pressed is not None:
-        parts.append(f"pressed={str(element.pressed).lower()}")
-    if element.expanded is not None:
-        parts.append("expanded" if element.expanded else "collapsed")
-    parts += [state for state in _STATES if getattr(element, state)]
-    if element.level:
-        parts.append(f"level={element.level}")
-    if element.pos:
-        parts.append(f"{element.pos}/{element.size or '?'}")
-    if element.selection:
-        parts.append(f"caret={element.selection.focus}")
-    actions = [*element.actions, *(action.label for action in element.custom_actions)]
+    for state in ("checked", "pressed"):
+        if node[state] is not None:
+            parts.append(f"{state}={str(node[state]).lower()}")
+    if node["expanded"] is not None:
+        parts.append("expanded" if node["expanded"] else "collapsed")
+    parts += [state for state in _STATES if node[state]]
+    if node["level"]:
+        parts.append(f"level={node['level']}")
+    if node["num"] is not None:
+        # 42.0 as 42, as in the other languages.
+        num = node["num"]
+        parts.append(f"num={int(num) if num % 1 == 0 else num}")
+    if node["pos"]:
+        parts.append(f"{node['pos']}/{node['size'] or '?'}")
+    if node["sel"]:
+        parts.append(f"caret={node['sel']['focus']}")
+    actions = [*(node["actions"] or ()), *(action["label"] for action in node["custom_actions"] or ())]
     if actions:
         parts.append(f"[{', '.join(actions)}]")
     if element.key is not None and element.key == focus:
