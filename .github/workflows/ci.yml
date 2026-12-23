@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.9", "3.14"]
+    runs-on: ${{ matrix.os }}
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked
+      - run: uv run mypy
+      - run: uv run pytest
+      # What PyPI would publish has to install and load.
+      - run: uv build
+      - run: uv run --isolated --no-project --with osc508 --no-index --find-links dist python -c "import osc508; osc508.Client"
+  # The copy of the spec's shared examples has to be the current one.
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: curl -fsSL https://raw.githubusercontent.com/osc508/spec/main/tests/replies.json | diff - tests/replies.json

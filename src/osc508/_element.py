@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal, NamedTuple, Optional, Sequence, Tuple, Union
+
+Role = Literal[
+    "generic", "group", "region", "heading", "paragraph", "text", "separator", "toolbar",
+    "document", "log", "status", "alert", "timer", "figure", "image", "note", "code", "terminal",
+    "button", "link", "checkbox", "radio", "radiogroup", "switch", "textbox", "searchbox",
+    "combobox", "slider", "spinbutton", "progressbar", "meter", "scrollbar",
+    "list", "listitem", "listbox", "option", "menu", "menubar", "menuitem", "menuitemcheckbox",
+    "menuitemradio", "tablist", "tab", "tabpanel", "tree", "treeitem", "table", "grid", "row",
+    "rowgroup", "cell", "gridcell", "columnheader", "rowheader",
+    "dialog", "alertdialog", "tooltip",
+]  # fmt: skip
+"""What an element is. Roles are ARIA's (§7.6)."""
+
+ActionName = Literal[
+    "click", "focus", "expand", "collapse", "increment", "decrement", "scroll_into_view",
+    "scroll_up", "scroll_down", "show_context_menu", "dismiss", "custom",
+    "set_value", "set_selection",
+]  # fmt: skip
+"""Something that can be done to an element (§9.1)."""
+
+Live = Literal["off", "polite", "assertive"]
+"""How changes to an element are announced (§7.4)."""
+
+Priority = Literal["polite", "assertive"]
+"""How soon an announcement is spoken: once the screen reader has finished speaking, or right away."""
+
+Presentation = Literal["replace", "supplement"]
+"""Whether a tree stands in for the terminal's text or adds to it (§11.3)."""
+
+Bounds = Tuple[int, int, int, int]
+"""A rectangle of cells, relative to the program's region: column, row, columns, rows."""
+
+
+class CustomAction(NamedTuple):
+    """An action of the program's own (§9.2)."""
+
+    id: int
+    """From 1 to 65535."""
+    label: str
+
+
+class Selection(NamedTuple):
+    """A caret, when both ends are equal, or a selection, as indexes into an element's `value`."""
+
+    anchor: int
+    focus: int
+
+
+@dataclass
+class Element:
+    """One control and what's inside it (§7.3). Fields left out aren't sent."""
+
+    role: Role
+    key: Optional[str] = None
+    """Names the element, and has to be the same from one tree to the next for the terminal to see
+    it as the same element. Use something that belongs to the thing shown, such as a file's path,
+    rather than its row. Keys are unique in the whole tree. An element with no key is named after
+    its parent and its place in it, and so is one whose key is already taken."""
+    label: Optional[str] = None
+    value: Optional[str] = None
+    description: Optional[str] = None
+    placeholder: Optional[str] = None
+    lang: Optional[str] = None
+
+    actions: Sequence[ActionName] = ()
+    """Actions the element accepts. The terminal offers no others."""
+    custom_actions: Sequence[CustomAction] = ()
+
+    selected: Optional[bool] = None
+    """`False` says the element can be selected but isn't, which is different from leaving it out."""
+    checked: Union[bool, Literal["mixed"], None] = None
+    expanded: Optional[bool] = None
+    pressed: Optional[bool] = None
+
+    busy: bool = False
+    disabled: bool = False
+    required: bool = False
+    invalid: bool = False
+    protected: bool = False
+    """A secret. Its value is never sent (§12.3)."""
+    multiline: bool = False
+    multiselectable: bool = False
+    readonly: bool = False
+
+    num: Optional[float] = None
+    min: Optional[float] = None
+    max: Optional[float] = None
+    step: Optional[float] = None
+
+    pos: Optional[int] = None
+    """From 1."""
+    size: Optional[int] = None
+    """May be more than the elements present, for long lists that only include what's on screen."""
+    level: Optional[int] = None
+    rows: Optional[int] = None
+    cols: Optional[int] = None
+    row: Optional[int] = None
+    """From 0, like `col`."""
+    col: Optional[int] = None
+
+    live: Optional[Live] = None
+    selection: Optional[Selection] = None
+    bounds: Optional[Bounds] = None
+
+    labelled_by: Sequence[str] = ()
+    """Keys of other elements in the tree, like the next three."""
+    described_by: Sequence[str] = ()
+    controls: Sequence[str] = ()
+    active_descendant: Optional[str] = None
+
+    children: Sequence[Element] = ()
+
+
+class Region(NamedTuple):
+    """The part of the screen an inline program draws in (§7.5)."""
+
+    rows: int
+    cursor: Optional[int] = None
+    """The region's row the cursor is on after a frame, from 0. The last one if it's left out."""
+
+
+@dataclass
+class Tree:
+    """A program's whole interface, as it is on screen now."""
+
+    root: Element
+    focus: Optional[str] = None
+    """The key of the element the user's attention is on. Left out, or missing from the tree, means
+    the root."""
+    presentation: Presentation = "replace"
+    region: Optional[Region] = None
+    """Left out for fullscreen programs."""
+
+
+@dataclass(frozen=True)
+class Action:
+    """Something a consumer asked the program to do."""
+
+    key: str
+    """The key of the element to act on."""
+    name: ActionName
+    custom_id: Optional[int] = None
+    """For `custom`, the id of one of the element's `custom_actions`."""
+    value: Optional[str] = None
+    """For `set_value`, unless `num` is there. It has no control characters, except for line breaks
+    and tabs if the element is multiline."""
+    num: Optional[float] = None
+    selection: Optional[Selection] = None
+    """For `set_selection`."""

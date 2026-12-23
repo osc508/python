@@ -1,0 +1,25 @@
+[project]
+name = "osc508"
+version = "0.1.0"
+description = "OSC 508 for Python. Make terminal programs accessible."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+keywords = ["accessibility", "a11y", "screen-reader", "terminal", "tui"]
+classifiers = ["Typing :: Typed"]
+
+[project.urls]
+Homepage = "https://osc508.github.io"
+Repository = "https://github.com/osc508/python"
+
+[dependency-groups]
+dev = ["mypy", "pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
