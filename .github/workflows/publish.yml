@@ -1,0 +1,25 @@
+# Publishes each GitHub release to https://pypi.org/project/osc508/. PyPI trusts
+# this workflow, in the pypi environment, so there's no token to keep.
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      # The tag and the version in pyproject.toml have to agree.
+      - run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - run: uv build
+      - run: uv publish --trusted-publishing always
