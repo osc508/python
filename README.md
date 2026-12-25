@@ -10,7 +10,7 @@ This library adds OSC 508 support to terminal programs written in Python. After
 each frame, give it an accessibility tree that describes what's on screen. It
 sends the terminal only what changed, sends the whole tree again when the
 terminal asks, and passes user actions, such as clicks, back to the program. It
-has no dependencies, and works with any TUI framework. It follows [draft 0.3.18
+has no dependencies, and works with any TUI framework. It follows [draft 0.3.19
 of the spec](https://osc508.github.io/spec/).
 
 ```sh
