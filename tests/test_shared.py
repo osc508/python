@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from osc508 import CustomAction, Element, Region, Selection, Tree, format
+from osc508 import Bounds, CustomAction, Element, Region, Selection, Tree, format
 from osc508._node import Compiler, changes, full_update, typed
 from osc508._wire import Capabilities, Demand, Event, Idle, Scanner, from_sequence
 
@@ -51,6 +51,8 @@ def element(json: dict[str, Any]) -> Element:
     fields["children"] = [element(child) for child in json.get("children", [])]
     if "custom_actions" in fields:
         fields["custom_actions"] = [CustomAction(**action) for action in fields["custom_actions"]]
+    if "bounds" in fields:
+        fields["bounds"] = Bounds(*fields["bounds"])
     if "sel" in fields:
         fields["selection"] = Selection(**fields.pop("sel"))
     if "active" in fields:

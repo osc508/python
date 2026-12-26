@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, NamedTuple, Optional, Sequence, Tuple, Union
+from typing import Literal, NamedTuple, Optional, Sequence, Union
 
 Role = Literal[
     "generic", "group", "region", "heading", "paragraph", "text", "separator", "toolbar",
@@ -31,11 +31,6 @@ Priority = Literal["polite", "assertive"]
 Presentation = Literal["replace", "supplement"]
 """Whether a tree stands in for the terminal's text or adds to it (§11.3)."""
 
-Bounds = Tuple[int, int, int, int]
-"""A rectangle of cells, relative to the program's region: column, row, columns, rows. Terminals use
-it to show what a screen reader is reading, so give it to the focused element and to those that take
-actions."""
-
 
 class CustomAction(NamedTuple):
     """An action of the program's own (§9.2)."""
@@ -50,6 +45,17 @@ class Selection(NamedTuple):
 
     anchor: int
     focus: int
+
+
+class Bounds(NamedTuple):
+    """A rectangle of cells, relative to the program's region: the whole screen for a fullscreen
+    program. Terminals use it to show what a screen reader is reading, so give it to the focused
+    element and to those that take actions."""
+
+    col: int
+    row: int
+    cols: int
+    rows: int
 
 
 @dataclass

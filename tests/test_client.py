@@ -11,6 +11,7 @@ import pytest
 
 from osc508 import (
     Action,
+    Bounds,
     Client,
     CustomAction,
     Element,
@@ -342,7 +343,7 @@ def test_sends_only_numbers_that_terminals_take() -> None:
     fake.client.feed(DEMAND)
     nan, infinity = float("nan"), float("inf")
     tree = group(
-        Element("progressbar", num=nan, min=-infinity, max=infinity, bounds=(-1, 2, 4, 1)),
+        Element("progressbar", num=nan, min=-infinity, max=infinity, bounds=Bounds(-1, 2, 4, 1)),
         Element("option", pos=0, size=-3, row=-1, col=0),
         Element("slider", num=-0.5, min=-1, max=1, step=0.1),
     )
