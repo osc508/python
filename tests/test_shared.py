@@ -15,7 +15,7 @@ from osc508 import CustomAction, Element, Region, Selection, Tree, format
 from osc508._node import Compiler, changes, full_update, typed
 from osc508._wire import Capabilities, Demand, Event, Idle, Scanner, from_sequence
 
-EXAMPLES = json.loads(Path(__file__).with_name("replies.json").read_text("utf-8"))
+REPLIES = json.loads(Path(__file__).with_name("replies.json").read_text("utf-8"))
 TREES = json.loads(Path(__file__).with_name("trees.json").read_text("utf-8"))
 
 
@@ -35,7 +35,7 @@ def describe(event: Event, lines: bool) -> dict[str, Any]:
     return {"kind": "action", "node": event.node, "action": event.name, **details}
 
 
-@pytest.mark.parametrize("example", EXAMPLES, ids=lambda example: str(example["name"]))
+@pytest.mark.parametrize("example", REPLIES, ids=lambda example: str(example["name"]))
 def test_reply(example: dict[str, Any]) -> None:
     scanner = Scanner()
     events = [

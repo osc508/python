@@ -356,6 +356,10 @@ def test_sends_only_numbers_that_terminals_take() -> None:
         {"id": 4, "role": "slider", "num": -0.5, "min": -1, "max": 1, "step": 0.1},
     ]
 
+    # More rows than a terminal can have is no region.
+    fake.client.publish(Tree(Element("group"), region=Region(65536)))
+    assert fake.updates[-1]["region"] is None
+
 
 def test_takes_control_characters_out_of_values_from_outside() -> None:
     fake = Fake(text_actions=True)
@@ -376,6 +380,8 @@ def test_format() -> None:
     assert format(files("a", "b")) == (
         'listbox "Files"\n  option "a" [click] *\n  option "b" [click]'
     )
+    # Empty text is no key and no focus.
+    assert format(Tree(Element("text", key=""), focus="")) == "text"
 
 
 def test_counts_a_repeated_demand_for_one_update_once() -> None:

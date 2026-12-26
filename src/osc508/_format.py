@@ -14,7 +14,7 @@ def format(tree: Tree) -> str:
     terminal (§11.5):
 
         group "Files"
-          option "main.go" selected 1/2 [click] *
+          option "main.py" selected 1/2 [click] *
 
     The focus is marked with a star. Don't log the result: it has everything that's on screen in it
     (§12.4).
@@ -59,7 +59,7 @@ def _lines(element: Element, indent: str, focus: str | None) -> Iterator[str]:
     actions = [*(node["actions"] or ()), *(action["label"] for action in node["custom_actions"] or ())]
     if actions:
         parts.append(f"[{', '.join(actions)}]")
-    if element.key is not None and element.key == focus:
+    if element.key and element.key == focus:
         parts.append("*")
     yield indent + " ".join(parts)
     for child in element.children:

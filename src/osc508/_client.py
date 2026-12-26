@@ -48,8 +48,8 @@ class Client:
             frame and publish its tree.
         on_action: Called when a consumer acts on an element. Without it, the terminal isn't told that
             actions are welcome.
-        text_actions: The program's input parser skips OSC sequences it doesn't know. If not, text
-            actions aren't asked for (§9.3).
+        text_actions: OSC sequences in the program's input reach `feed`, and its own input parser
+            doesn't take them for typing. If not, text actions aren't asked for (§9.3).
     """
 
     def __init__(

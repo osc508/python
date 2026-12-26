@@ -1,4 +1,4 @@
-"""Describes a terminal program's interface to screen readers and other consumers, over OSC 508."""
+"""Adds OSC 508 support to terminal programs, to make them accessible."""
 
 from ._client import Client
 from ._element import (

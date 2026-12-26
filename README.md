@@ -26,7 +26,7 @@ client = Client(
     "myapp",
     terminal.write,  # has to keep each call whole
     on_demand=app.redraw,
-    on_action=lambda action: app.post(action),
+    on_action=lambda action: app.post(lambda: app.act(action)),
 )
 client.start()
 

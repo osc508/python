@@ -32,7 +32,9 @@ Presentation = Literal["replace", "supplement"]
 """Whether a tree stands in for the terminal's text or adds to it (§11.3)."""
 
 Bounds = Tuple[int, int, int, int]
-"""A rectangle of cells, relative to the program's region: column, row, columns, rows."""
+"""A rectangle of cells, relative to the program's region: column, row, columns, rows. Terminals use
+it to show what a screen reader is reading, so give it to the focused element and to those that take
+actions."""
 
 
 class CustomAction(NamedTuple):
