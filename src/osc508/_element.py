@@ -67,7 +67,10 @@ class Element:
     """Names the element, and has to be the same from one tree to the next for the terminal to see
     it as the same element. Use something that belongs to the thing shown, such as a file's path,
     rather than its row. Keys are unique in the whole tree. An element with no key is named after
-    its parent and its place in it, and so is one whose key is already taken."""
+    its parent and its place in it, and so is one whose key is already taken.
+
+    Items in a list need a key. Without one, an item that scrolls into another's place looks like
+    the same item with a new label (§7.2)."""
     label: Optional[str] = None
     value: Optional[str] = None
     description: Optional[str] = None
