@@ -118,7 +118,7 @@ class Compiler:
                 "labelled_by": related(element.labelled_by) or None,
                 "described_by": related(element.described_by) or None,
                 "controls": related(element.controls) or None,
-                "active": used.get(element.active_descendant or ""),
+                "active_descendant": used.get(element.active_descendant or ""),
             }
             out.nodes[id] = _json({name: value for name, value in node.items() if value is not None})
             out.placed[id] = Placed(
@@ -152,10 +152,10 @@ def wire(element: Element) -> dict[str, Any]:
 
     # A secret's value stays here, and so does how long it is (§12.3).
     value = None
-    if element.value is not None and not element.protected:
+    if element.value is not None and not element.secret:
         value = clean(element.value, MAX_VALUE, _has_lines(element))
     selection = None
-    if element.selection and not element.protected:
+    if element.selection and not element.secret:
         anchor, focus = (max(0, min(end, len(value or ""))) for end in element.selection)
         selection = {"anchor": anchor, "focus": focus}
     # The custom ones are listed by their labels instead (§9.1).
@@ -182,7 +182,7 @@ def wire(element: Element) -> dict[str, Any]:
         "disabled": element.disabled or None,
         "required": element.required or None,
         "invalid": element.invalid or None,
-        "protected": element.protected or None,
+        "secret": element.secret or None,
         "multiline": element.multiline or None,
         "multiselectable": element.multiselectable or None,
         "readonly": element.readonly or None,
@@ -198,7 +198,7 @@ def wire(element: Element) -> dict[str, Any]:
         "row": _index(element.row),
         "col": _index(element.col),
         "live": element.live,
-        "sel": selection,
+        "selection": selection,
         "bounds": _cells(element.bounds) if element.bounds else None,
     }
 

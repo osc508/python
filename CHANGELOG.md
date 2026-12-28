@@ -2,6 +2,13 @@
 
 The protocol is a draft, so expect breaking changes in 0.x releases.
 
+## Unreleased
+
+- **Breaking:** `protected` on an element is now `secret`, and so is the field that's sent and the word `format` writes. A terminal that only knows `protected` presents the field as an ordinary one, but its value still isn't sent.
+- **Breaking:** the active descendant is sent as `active_descendant` instead of `active`, and the selection as `selection` instead of `sel`. Your code doesn't change, but a terminal that only knows the old names ignores the new ones.
+
+It follows draft 0.3.22 of the spec.
+
 ## [0.2.0](https://github.com/osc508/python/releases/tag/v0.2.0) - 2026-12-26
 
 - **Breaking for type checkers:** `Bounds` is a named tuple with `col`, `row`, `cols` and `rows`. Change `(2, 0, 10, 1)` to `Bounds(2, 0, 10, 1)`. Plain tuples still work when your program runs.

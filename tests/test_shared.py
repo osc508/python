@@ -53,10 +53,8 @@ def element(json: dict[str, Any]) -> Element:
         fields["custom_actions"] = [CustomAction(**action) for action in fields["custom_actions"]]
     if "bounds" in fields:
         fields["bounds"] = Bounds(*fields["bounds"])
-    if "sel" in fields:
-        fields["selection"] = Selection(**fields.pop("sel"))
-    if "active" in fields:
-        fields["active_descendant"] = fields.pop("active")
+    if "selection" in fields:
+        fields["selection"] = Selection(**fields["selection"])
     return Element(**fields)
 
 

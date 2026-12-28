@@ -91,7 +91,7 @@ class Element:
     disabled: bool = False
     required: bool = False
     invalid: bool = False
-    protected: bool = False
+    secret: bool = False
     """A secret. Its value is never sent (§12.3)."""
     multiline: bool = False
     multiselectable: bool = False

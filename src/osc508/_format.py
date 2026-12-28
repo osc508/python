@@ -6,7 +6,7 @@ from typing import Iterator
 from ._element import Element, Tree
 from ._node import wire
 
-_STATES = ("busy", "disabled", "required", "invalid", "protected", "multiselectable", "readonly")
+_STATES = ("busy", "disabled", "required", "invalid", "secret", "multiselectable", "readonly")
 
 
 def format(tree: Tree) -> str:
@@ -31,7 +31,7 @@ def _lines(element: Element, indent: str, focus: str | None) -> Iterator[str]:
     parts: list[str] = [node["role"]]
     if node["label"]:
         parts.append(_quoted(node["label"]))
-    value = "" if element.protected and element.value is not None else node["value"]
+    value = "" if element.secret and element.value is not None else node["value"]
     if value is not None:
         parts.append(f"value={_quoted(value)}")
     if node["placeholder"]:
@@ -54,8 +54,8 @@ def _lines(element: Element, indent: str, focus: str | None) -> Iterator[str]:
         parts.append(f"num={int(num) if num % 1 == 0 else num}")
     if node["pos"]:
         parts.append(f"{node['pos']}/{node['size'] or '?'}")
-    if node["sel"]:
-        parts.append(f"caret={node['sel']['focus']}")
+    if node["selection"]:
+        parts.append(f"caret={node['selection']['focus']}")
     actions = [*(node["actions"] or ()), *(action["label"] for action in node["custom_actions"] or ())]
     if actions:
         parts.append(f"[{', '.join(actions)}]")

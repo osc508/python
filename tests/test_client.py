@@ -291,7 +291,7 @@ def test_cleans_and_cuts_text_and_keeps_secrets() -> None:
             Element("text", label="a\x1b[31m\nb\ud800"),
             Element("text", label="é" * 2000),
             Element("code", value="one\n\ttwo\r"),
-            Element("textbox", value="hunter2", protected=True, selection=Selection(7, 7)),
+            Element("textbox", value="hunter2", secret=True, selection=Selection(7, 7)),
             Element("textbox", value="👋 hi", selection=Selection(0, 99)),
             Element("textbox", value=""),
         )
@@ -301,8 +301,8 @@ def test_cleans_and_cuts_text_and_keeps_secrets() -> None:
     assert len(nodes[1]["label"].encode()) <= 1024
     assert nodes[1]["label"].endswith("é…")
     assert nodes[2]["value"] == "one\n\ttwo "
-    assert nodes[3] == {"id": 5, "role": "textbox", "protected": True}
-    assert nodes[4]["sel"] == {"anchor": 0, "focus": 4}
+    assert nodes[3] == {"id": 5, "role": "textbox", "secret": True}
+    assert nodes[4]["selection"] == {"anchor": 0, "focus": 4}
     assert nodes[5] == {"id": 7, "role": "textbox", "value": ""}
 
 
