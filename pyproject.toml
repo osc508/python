@@ -7,11 +7,32 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.9"
 keywords = ["accessibility", "a11y", "screen-reader", "terminal", "tui"]
-classifiers = ["Typing :: Typed"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Adaptive Technologies",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development :: User Interfaces",
+    "Topic :: Terminals",
+    "Typing :: Typed",
+]
 
 [project.urls]
-Homepage = "https://osc508.github.io"
+Homepage = "https://osc508.github.io/libraries/python/"
+Documentation = "https://osc508.github.io/libraries/python/latest/"
 Repository = "https://github.com/osc508/python"
+Issues = "https://github.com/osc508/python/issues"
+Changelog = "https://github.com/osc508/python/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = ["mypy", "pytest"]
