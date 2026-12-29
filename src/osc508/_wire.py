@@ -17,9 +17,6 @@ FENCE = "\x1b[c"
 """A question every terminal answers, so that no answer to the one before it means no (§6.1), and its
 answer to this one comes last (§6.6)."""
 
-CLEAR = "\x1b]508;t=clear\x1b\\"
-"""Says that there's no tree right now (§4)."""
-
 DISABLE = "\x1b[?2508l"
 
 NUMERIC_ACTIONS: tuple[ActionName, ...] = (
@@ -56,6 +53,9 @@ class Capabilities(NamedTuple):
     message: int = 256 * 1024
     """The largest message, in bytes of JSON."""
     nodes: int = 2000
+    key: str | None = None
+    """What the terminal wants back in every sequence, to tell the program from text that is only
+    printed (§6.2). Never log it. Terminals from before draft 0.3.25 have none."""
 
 
 class Demand(NamedTuple):
@@ -79,9 +79,29 @@ class NodeAction:
 Event = Union[Capabilities, Demand, Idle, NodeAction]
 
 
-def to_sequences(params: str, payload: str, group: int, chunk: int) -> list[str]:
-    """A message as escape sequences no longer than `chunk` bytes (§3.3). `group` is different for
-    each message."""
+def _session_key(numbers: list[int]) -> str | None:
+    """The key at the start of `numbers`, if all of it is there and in range (§6.2)."""
+    key = numbers[:3]
+    if len(key) < 3 or not all(1 <= n <= 65535 for n in key):
+        return None
+    return ".".join(map(str, key))
+
+
+def _with_key(params: str, key: str | None) -> str:
+    """A sequence's parameters with the session key, if there is one (§6.2)."""
+    return f"{params}:k={key}" if key else params
+
+
+def clear(key: str | None) -> str:
+    """Says that there's no tree right now (§4)."""
+    return f"\x1b]508;{_with_key('t=clear', key)}\x1b\\"
+
+
+def to_sequences(params: str, payload: str, group: int, limits: Capabilities) -> list[str]:
+    """A message as escape sequences no longer than the terminal takes (§3.3), each with the session
+    key. `group` is different for each message."""
+    params = _with_key(params, limits.key)
+    chunk = limits.chunk
     data = base64.b64encode(payload.encode()).decode().rstrip("=")
 
     def wrap(extra: str, piece: str) -> str:
@@ -130,7 +150,8 @@ def from_sequence(sequence: str) -> Event | None:
     if kind == 1 and len(p) >= 5:
         least = Capabilities()
         return Capabilities(
-            max(least.chunk, p[1] * 1024), max(least.message, p[2] * 1024), max(least.nodes, p[3])
+            max(least.chunk, p[1] * 1024), max(least.message, p[2] * 1024), max(least.nodes, p[3]),
+            _session_key(p[5:]),
         )
     if kind == 2:
         return Demand(resync=p[:1] == [1])

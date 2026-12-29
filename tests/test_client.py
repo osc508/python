@@ -95,6 +95,34 @@ def test_sends_only_the_query_to_a_terminal_without_the_protocol() -> None:
     assert not fake.client.wanted
 
 
+def test_repeats_the_session_key() -> None:
+    fake = Fake()
+    fake.written.clear()
+    fake.client.feed("\x1b[?508;1;1;4;1024;10000;7;12345;54321;33333y" + DEMAND)
+    fake.client.publish(files("a", "b"))
+    fake.client.publish(files("a", "b", focus="b"))
+    fake.client.announce("hi")
+    fake.client.clear()
+    # The terminal starts a session over if the mode is set again.
+    fake.client.feed("\x1b[?508;1;1;4;1024;10000;7;1;2;3y" + DEMAND)
+    fake.client.publish(files(*(str(n) + "x" * 900 for n in range(9))))
+    for start in (
+        "t=update:f=1:k=12345.54321.33333;",
+        "t=update:k=12345.54321.33333;",
+        "t=announce:k=12345.54321.33333;",
+        "t=clear:k=12345.54321.33333\x1b\\",
+        "t=update:f=1:k=1.2.3:i=",
+    ):
+        assert start in "".join(fake.written)
+    assert all(":k=" in sequence and len(sequence) <= 4096 for sequence in fake.written)
+    # The next session has its own.
+    fake.client.suspend(0)
+    fake.client.resume()
+    fake.client.feed(DEMAND)
+    fake.client.publish(files("a"))
+    assert "t=update:f=1;" in fake.written[-1]
+
+
 def test_sends_a_full_tree_on_demand_then_only_what_changed() -> None:
     fake = Fake(text_actions=True)
     assert fake.written[1] == "\x1b[?2508h\x1b[?2509h\x1b[?2510h"

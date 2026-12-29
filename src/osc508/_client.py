@@ -14,7 +14,6 @@ from ._node import (
     typed,
 )
 from ._wire import (
-    CLEAR,
     DISABLE,
     FENCE,
     QUERY,
@@ -23,6 +22,7 @@ from ._wire import (
     Idle,
     NodeAction,
     Scanner,
+    clear,
     enable,
     from_sequence,
     is_device_attributes,
@@ -233,7 +233,7 @@ class Client:
         trees."""
         with self._changed:
             if self._wanted and self._shown:
-                self._write(CLEAR)
+                self._write(clear(self._limits.key))
                 self._sent = None
                 self._shown = False
                 self._since_full = 0
@@ -248,7 +248,7 @@ class Client:
 
     def _send(self, params: str, payload: str) -> None:
         self._group = (self._group + 1) % 0x80000000
-        for sequence in to_sequences(params, payload, self._group, self._limits.chunk):
+        for sequence in to_sequences(params, payload, self._group, self._limits):
             self._write(sequence)
 
     def suspend(self, timeout: float = 1.0) -> bool:

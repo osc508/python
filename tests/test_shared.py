@@ -22,7 +22,10 @@ TREES = json.loads(Path(__file__).with_name("trees.json").read_text("utf-8"))
 def describe(event: Event, lines: bool) -> dict[str, Any]:
     """A message as the examples write it."""
     if isinstance(event, Capabilities):
-        return {"kind": "capabilities", **event._asdict()}
+        found = {"kind": "capabilities", **event._asdict()}
+        if event.key is None:
+            del found["key"]
+        return found
     if isinstance(event, Demand):
         return {"kind": "demand", "reason": int(event.resync)}
     if isinstance(event, Idle):
