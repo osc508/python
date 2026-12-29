@@ -19,6 +19,8 @@ pip install osc508
 
 The protocol is a draft, so expect breaking changes in 0.x releases.
 
+The [API documentation](https://osc508.github.io/libraries/python/latest/) covers every type.
+
 ```python
 from osc508 import Client, Element, Tree
 
