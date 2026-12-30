@@ -109,6 +109,9 @@ class Element:
 
     busy: bool = False
     disabled: bool = False
+    hidden: bool = False
+    """Not exposed to what reads the tree, and neither is anything inside it. Leaving
+    the element out does the same, and sends less."""
     required: bool = False
     invalid: bool = False
     secret: bool = False

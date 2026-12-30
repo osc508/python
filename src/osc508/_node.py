@@ -180,6 +180,7 @@ def wire(element: Element) -> dict[str, Any]:
         "pressed": element.pressed,
         "busy": element.busy or None,
         "disabled": element.disabled or None,
+        "hidden": element.hidden or None,
         "required": element.required or None,
         "invalid": element.invalid or None,
         "secret": element.secret or None,

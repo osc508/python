@@ -6,7 +6,16 @@ from typing import Iterator
 from ._element import Element, Tree
 from ._node import wire
 
-_STATES = ("busy", "disabled", "required", "invalid", "secret", "multiselectable", "readonly")
+_STATES = (
+    "busy",
+    "disabled",
+    "hidden",
+    "required",
+    "invalid",
+    "secret",
+    "multiselectable",
+    "readonly",
+)
 
 
 def format(tree: Tree) -> str:
