@@ -57,6 +57,26 @@ class Bounds(NamedTuple):
     cols: int
     rows: int
 
+    def clip(self, to: Bounds) -> Optional[Bounds]:
+        """The part that's inside `to`, such as the screen or the pane that the element is in.
+        None if no cell of it is."""
+        col, row = max(self.col, to.col), max(self.row, to.row)
+        cols = min(self.col + self.cols, to.col + to.cols) - col
+        rows = min(self.row + self.rows, to.row + to.rows) - row
+        return Bounds(col, row, cols, rows) if cols > 0 and rows > 0 else None
+
+    def union(self, other: Bounds) -> Bounds:
+        """The smallest rectangle around both, such as for a label and the field next to it. One
+        without cells doesn't count."""
+        if other.cols <= 0 or other.rows <= 0:
+            return self
+        if self.cols <= 0 or self.rows <= 0:
+            return other
+        col, row = min(self.col, other.col), min(self.row, other.row)
+        cols = max(self.col + self.cols, other.col + other.cols) - col
+        rows = max(self.row + self.rows, other.row + other.rows) - row
+        return Bounds(col, row, cols, rows)
+
 
 @dataclass
 class Element:
