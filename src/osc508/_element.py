@@ -22,6 +22,9 @@ ActionName = Literal[
 ]  # fmt: skip
 """Something that can be done to an element (§9.1)."""
 
+Popup = Literal["menu", "listbox", "tree", "grid", "dialog"]
+"""What an element opens (§7.3)."""
+
 Live = Literal["off", "polite", "assertive"]
 """How changes to an element are announced (§7.4)."""
 
@@ -104,15 +107,29 @@ class Element:
     selected: Optional[bool] = None
     """`False` says the element can be selected but isn't, which is different from leaving it out."""
     checked: Union[bool, Literal["mixed"], None] = None
+    """`"mixed"` is only for a `checkbox` or `menuitemcheckbox` that stands for several others, when
+    only some of them are checked (§7.3). Terminals take it for false on a `radio`, `menuitemradio`
+    or `switch`."""
     expanded: Optional[bool] = None
     pressed: Optional[bool] = None
+    has_popup: Optional[Popup] = None
+    """What it opens, such as a menu for a button that opens one. `expanded` says whether that's
+    open now."""
 
     busy: bool = False
     disabled: bool = False
+    """Only for a `button`, `link`, `checkbox`, `switch`, `radio`, `radiogroup`, `textbox`,
+    `searchbox`, `combobox`, `listbox`, `option`, `slider`, `spinbutton`, `scrollbar`, `menu`,
+    `menubar`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `tablist`, `tab`, `tree`,
+    `treeitem`, `grid`, `row`, `gridcell`, `columnheader`, `rowheader`, `group`, `toolbar`, or a
+    `separator` that can have the focus (§7.3)."""
     hidden: bool = False
     """Not exposed to what reads the tree, and neither is anything inside it. Leaving
     the element out does the same, and sends less."""
     required: bool = False
+    """Only for a `checkbox`, `switch`, `radiogroup`, `textbox`, `searchbox`, `combobox`, `listbox`,
+    `tree`, `spinbutton`, `gridcell`, `columnheader` or `rowheader` (§7.3). A choice between radio
+    buttons is required as a whole, so set it on the `radiogroup` and not on each `radio`."""
     invalid: bool = False
     secret: bool = False
     """A secret. Its value is never sent (§12.3)."""
