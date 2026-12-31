@@ -148,6 +148,36 @@ class Element:
 
     children: Sequence[Element] = ()
 
+    def connect_list(
+        self, list: Optional[Element], current: Optional[str], *, at_item: bool
+    ) -> Optional[str]:
+        """Connects this text field to the list that it filters (§7.10), and gives the key to use as
+        the tree's `focus`.
+
+        It sets the field's `controls` and `active_descendant`, and `expanded` if it's a combobox. An
+        item that isn't in the list doesn't count. The field and the list need keys.
+
+        Args:
+            list: The list, or None while it isn't showing.
+            current: The key of the item that Enter would choose.
+            at_item: Whether the user went to that item, such as with the arrow keys. It has to be
+                False again as soon as a key edits the text or moves the caret, because screen readers
+                only echo typing while the field has the focus.
+        """
+        if self.role == "combobox":
+            self.expanded = list is not None
+        self.controls = () if list is None or list.key is None else (list.key,)
+        if list is None or current is None or not list._shows(current):
+            current = None
+        self.active_descendant = None if at_item else current
+        return current if at_item and current is not None else self.key
+
+    def _shows(self, key: str) -> bool:
+        """Whether something inside has the key, and isn't hidden."""
+        return not self.hidden and any(
+            not child.hidden and (child.key == key or child._shows(key)) for child in self.children
+        )
+
 
 class Region(NamedTuple):
     """The part of the screen an inline program draws in (§7.5)."""
