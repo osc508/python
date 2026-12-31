@@ -49,6 +49,11 @@ class Selection(NamedTuple):
     anchor: int
     focus: int
 
+    @classmethod
+    def caret(cls, index: int) -> Selection:
+        """A caret, with nothing selected."""
+        return cls(index, index)
+
 
 class Bounds(NamedTuple):
     """A rectangle of cells, relative to the program's region: the whole screen for a fullscreen

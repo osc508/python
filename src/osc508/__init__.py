@@ -18,6 +18,7 @@ from ._element import (
 )
 from ._format import format
 from ._node import TreeError
+from ._text import one_line, split_text
 
 __all__ = [
     "Action",
@@ -36,4 +37,6 @@ __all__ = [
     "Tree",
     "TreeError",
     "format",
+    "one_line",
+    "split_text",
 ]
