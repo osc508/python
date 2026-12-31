@@ -123,9 +123,6 @@ class Element:
     `menubar`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `tablist`, `tab`, `tree`,
     `treeitem`, `grid`, `row`, `gridcell`, `columnheader`, `rowheader`, `group`, `toolbar`, or a
     `separator` that can have the focus (§7.3)."""
-    hidden: bool = False
-    """Not exposed to what reads the tree, and neither is anything inside it. Leaving
-    the element out does the same, and sends less."""
     required: bool = False
     """Only for a `checkbox`, `switch`, `radiogroup`, `textbox`, `searchbox`, `combobox`, `listbox`,
     `tree`, `spinbutton`, `gridcell`, `columnheader` or `rowheader` (§7.3). A choice between radio
@@ -190,10 +187,8 @@ class Element:
         return current if at_item and current is not None else self.key
 
     def _shows(self, key: str) -> bool:
-        """Whether something inside has the key, and isn't hidden."""
-        return not self.hidden and any(
-            not child.hidden and (child.key == key or child._shows(key)) for child in self.children
-        )
+        """Whether something inside has the key."""
+        return any(child.key == key or child._shows(key) for child in self.children)
 
 
 class Region(NamedTuple):

@@ -10,7 +10,6 @@ LIST = Element(
     children=[
         Element("option", "a"),
         Element("group", "more", children=[Element("option", "b")]),
-        Element("option", "c", hidden=True),
     ],
 )
 
@@ -21,7 +20,6 @@ LIST = Element(
         (LIST, "a", False, "field", "a"),
         (LIST, "a", True, "a", None),
         (LIST, "b", True, "b", None),
-        (LIST, "c", True, "field", None),
         (LIST, "gone", True, "field", None),
         (LIST, None, True, "field", None),
         (None, "a", True, "field", None),

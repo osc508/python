@@ -9,7 +9,6 @@ from ._node import wire
 _STATES = (
     "busy",
     "disabled",
-    "hidden",
     "required",
     "invalid",
     "secret",
