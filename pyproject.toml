@@ -1,6 +1,6 @@
 [project]
 name = "osc508"
-version = "0.4.0"
+version = "0.4.1"
 description = "OSC 508 for Python. Make terminal programs accessible."
 readme = "README.md"
 license = "MIT"
