@@ -25,6 +25,9 @@ ActionName = Literal[
 Popup = Literal["menu", "listbox", "tree", "grid", "dialog"]
 """What an element opens (§7.3)."""
 
+Orientation = Literal["horizontal", "vertical"]
+"""Which way an element runs (§7.3)."""
+
 Live = Literal["off", "polite", "assertive"]
 """How changes to an element are announced (§7.4)."""
 
@@ -120,6 +123,11 @@ class Element:
     has_popup: Optional[Popup] = None
     """What it opens, such as a menu for a button that opens one. `expanded` says whether that's
     open now."""
+    orientation: Optional[Orientation] = None
+    """Which way it runs, if that isn't the usual way for its role. It tells people which arrow keys
+    to press. A `slider`, `tablist`, `toolbar`, `menubar` and `separator` are usually horizontal. A
+    `scrollbar`, `listbox`, `menu` and `tree` are usually vertical, and a `radiogroup` has no usual
+    way. Other roles can't have it (§7.3)."""
 
     busy: bool = False
     disabled: bool = False

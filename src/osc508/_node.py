@@ -179,6 +179,7 @@ def wire(element: Element) -> dict[str, Any]:
         "expanded": element.expanded,
         "pressed": element.pressed,
         "has_popup": element.has_popup,
+        "orientation": element.orientation,
         "busy": element.busy or None,
         "disabled": element.disabled or None,
         "required": element.required or None,

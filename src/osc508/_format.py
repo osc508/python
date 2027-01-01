@@ -55,6 +55,8 @@ def _lines(element: Element, indent: str, focus: str | None) -> Iterator[str]:
         parts.append("expanded" if node["expanded"] else "collapsed")
     if node["has_popup"]:
         parts.append(f"has_popup={node['has_popup']}")
+    if node["orientation"]:
+        parts.append(f"orientation={node['orientation']}")
     parts += [state for state in _STATES if node[state]]
     if node["level"]:
         parts.append(f"level={node['level']}")
